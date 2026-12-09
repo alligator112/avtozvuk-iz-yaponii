@@ -287,14 +287,14 @@ function card(p) {
 }
 
 const moreCard = `
-  <a class="card card--more" data-phone href="${PHONE_LINK}">
+  <article class="card card--more">
     <span class="card--more__title">Не нашли свою модель?</span>
     <span class="card--more__text">Здесь не всё, что есть в павильоне. Назовите марку, модель и год машины — подберём магнитолу, рамку и провода. Отправим в любой город России.</span>
-    <span class="card--more__actions">
-      <span class="btn btn--accent">Позвонить</span>
-      ${MAX_LINK ? '<span class="btn btn--max" data-max-link>Написать в MAX</span>' : ""}
-    </span>
-  </a>`;
+    <div class="card--more__actions">
+      <a class="btn btn--accent" href="${PHONE_LINK}">Позвонить</a>
+      ${MAX_LINK ? `<a class="btn btn--max" href="${MAX_LINK}" target="_blank" rel="noopener">Написать в MAX</a>` : ""}
+    </div>
+  </article>`;
 
 function render() {
   catTabs.innerHTML = ["", ...CATEGORIES].map(c => {
@@ -549,10 +549,15 @@ modalBody.addEventListener("click", e => {
   if (e.target.closest("[data-kit-all]")) {
     Object.assign(state, { category: "Рамки и крепления", car: kit.car, model: kit.model, cond: "", query: "", shown: PAGE });
     searchInput.value = "";
-    // После закрытия окна браузер возвращается на шаг назад и может вернуть прокрутку — едем к каталогу уже после этого
-    addEventListener("popstate", () => catalogEl.scrollIntoView({ behavior: "smooth" }), { once: true });
+    const returnsInHistory = Boolean(modal.dataset.back);
+    const scrollToFrames = () => requestAnimationFrame(() => catalogEl.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    }));
+    // При прямой ссылке на товар закрытие окна не создаёт перехода в истории.
+    if (returnsInHistory) addEventListener("popstate", scrollToFrames, { once: true });
     closeDialog(modal);
     render();
+    if (!returnsInHistory) scrollToFrames();
   }
 });
 
@@ -610,12 +615,6 @@ function openFromLink() {
 }
 
 grid.addEventListener("click", e => {
-  // Кнопка MAX внутри карточки «Не нашли?» открывает MAX, а не звонок
-  if (e.target.closest("[data-max-link]")) {
-    e.preventDefault();
-    window.open(MAX_LINK, "_blank", "noopener");
-    return;
-  }
   const c = e.target.closest(".card[data-id]");
   if (c) openProduct(Number(c.dataset.id));
 });
